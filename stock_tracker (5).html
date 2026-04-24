@@ -1,0 +1,1170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stock Tax Ledger</title>
+<style>
+  :root {
+    --bg: #f8f7f4;
+    --surface: #ffffff;
+    --surface2: #f2f0ec;
+    --border: #e0ddd6;
+    --border2: #ccc9c0;
+    --text: #1a1917;
+    --text2: #6b6860;
+    --text3: #9b9890;
+    --accent: #2563eb;
+    --accent-bg: #eff6ff;
+    --green: #16a34a;
+    --green-bg: #f0fdf4;
+    --red: #dc2626;
+    --red-bg: #fef2f2;
+    --amber: #d97706;
+    --amber-bg: #fffbeb;
+    --font: 'DM Mono', 'Courier New', monospace;
+    --sans: 'Inter', system-ui, sans-serif;
+  }
+  @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Inter:wght@300;400;500;600&display=swap');
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 14px; line-height: 1.5; }
+
+  .app { max-width: 1280px; margin: 0 auto; padding: 24px 20px; }
+
+  /* Header */
+  .header { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 32px; flex-wrap: wrap; gap: 12px; }
+  .header h1 { font-family: var(--font); font-size: 22px; font-weight: 500; letter-spacing: -0.5px; }
+  .header h1 span { color: var(--text3); font-weight: 300; }
+  .year-tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+  .year-tab { padding: 5px 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); cursor: pointer; font-size: 13px; font-family: var(--font); color: var(--text2); transition: all .15s; }
+  .year-tab:hover { border-color: var(--border2); color: var(--text); }
+  .year-tab.active { background: var(--text); color: var(--surface); border-color: var(--text); }
+
+  /* Summary cards */
+  .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 28px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+  .card-label { font-size: 11px; font-family: var(--font); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text3); margin-bottom: 6px; }
+  .card-value { font-size: 22px; font-family: var(--font); font-weight: 500; }
+  .card-value.pos { color: var(--green); }
+  .card-value.neg { color: var(--red); }
+  .card-sub { font-size: 12px; color: var(--text3); margin-top: 4px; font-family: var(--font); }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 0; border-bottom: 1px solid var(--border); margin-bottom: 24px; }
+  .tab { padding: 10px 20px; font-size: 13px; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; color: var(--text2); transition: all .15s; font-weight: 500; }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  /* Section */
+  .section { display: none; }
+  .section.active { display: block; }
+
+  /* Trade form */
+  .form-bar { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px 20px; margin-bottom: 20px; }
+  .form-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+  .form-group { display: flex; flex-direction: column; gap: 4px; }
+  .form-group label { font-size: 11px; font-family: var(--font); letter-spacing: 0.06em; text-transform: uppercase; color: var(--text3); }
+  .form-group input, .form-group select { height: 34px; padding: 0 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); font-size: 13px; font-family: var(--font); color: var(--text); outline: none; width: 100%; }
+  .form-group input:focus, .form-group select:focus { border-color: var(--accent); }
+  .fg-ticker { width: 90px; }
+  .fg-type { width: 80px; }
+  .fg-num { width: 100px; }
+  .fg-date { width: 130px; }
+  .fg-fee { width: 90px; }
+  .fg-note { flex: 1; min-width: 140px; }
+  .btn { height: 34px; padding: 0 18px; border-radius: 6px; border: none; cursor: pointer; font-size: 13px; font-weight: 500; font-family: var(--sans); transition: all .15s; white-space: nowrap; }
+  .btn-primary { background: var(--text); color: #fff; }
+  .btn-primary:hover { background: #333; }
+  .btn-secondary { background: var(--surface2); color: var(--text2); border: 1px solid var(--border); }
+  .btn-secondary:hover { background: var(--border); }
+  .btn-danger { background: var(--red-bg); color: var(--red); border: 1px solid #fca5a5; }
+  .btn-danger:hover { background: #fee2e2; }
+  .btn-sm { height: 26px; padding: 0 10px; font-size: 11px; }
+
+  /* Table */
+  .table-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+  table { width: 100%; border-collapse: collapse; }
+  th { font-size: 11px; font-family: var(--font); letter-spacing: 0.06em; text-transform: uppercase; color: var(--text3); padding: 10px 14px; text-align: left; background: var(--surface2); border-bottom: 1px solid var(--border); font-weight: 400; }
+  td { padding: 10px 14px; border-bottom: 1px solid var(--border); font-family: var(--font); font-size: 13px; vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--surface2); }
+  .tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 500; font-family: var(--font); }
+  .tag-buy { background: var(--accent-bg); color: var(--accent); }
+  .tag-sell { background: var(--amber-bg); color: var(--amber); }
+  .pos-val { color: var(--green); }
+  .neg-val { color: var(--red); }
+  .neutral-val { color: var(--text2); }
+
+  /* Holdings */
+  .holdings-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 8px; }
+  .price-note { font-size: 12px; color: var(--text3); font-family: var(--font); }
+  .live-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--green); margin-right: 5px; }
+  .live-dot.stale { background: var(--amber); }
+
+  /* Monthly chart */
+  .chart-area { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 20px; margin-bottom: 20px; }
+  .chart-title { font-size: 12px; font-family: var(--font); color: var(--text3); letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 16px; }
+  .bar-chart { display: flex; align-items: flex-end; gap: 6px; height: 120px; }
+  .bar-col { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: 1; }
+  .bar-label { font-size: 10px; font-family: var(--font); color: var(--text3); }
+  .bar { width: 100%; border-radius: 3px 3px 0 0; min-height: 2px; transition: height .3s; }
+  .bar.pos { background: var(--green); }
+  .bar.neg { background: var(--red); border-radius: 0 0 3px 3px; align-self: flex-start; }
+  .bar-val { font-size: 9px; font-family: var(--font); color: var(--text3); white-space: nowrap; }
+
+  /* Tax section */
+  .tax-box { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 20px; margin-bottom: 16px; }
+  .tax-title { font-size: 12px; font-family: var(--font); letter-spacing: 0.06em; text-transform: uppercase; color: var(--text3); margin-bottom: 14px; }
+  .tax-row { display: flex; justify-content: space-between; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--border); font-family: var(--font); font-size: 13px; }
+  .tax-row:last-child { border-bottom: none; }
+  .tax-row.total { font-weight: 500; font-size: 14px; padding-top: 12px; }
+  .tax-row label { color: var(--text2); }
+  .tax-row .val { font-weight: 500; }
+  .info-hint { font-size: 11px; color: var(--text3); font-family: var(--font); margin-top: 10px; line-height: 1.6; }
+
+  /* Sell sim */
+  .sell-sim { background: var(--amber-bg); border: 1px solid #fcd34d; border-radius: 10px; padding: 16px 20px; margin-top: 10px; }
+  .sell-sim h4 { font-size: 12px; font-family: var(--font); text-transform: uppercase; letter-spacing: 0.06em; color: var(--amber); margin-bottom: 10px; }
+
+  /* Empty state */
+  .empty { text-align: center; padding: 48px 20px; color: var(--text3); font-family: var(--font); }
+  .empty-icon { font-size: 32px; margin-bottom: 12px; }
+
+  /* Price fetch area */
+  .price-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
+  .price-row input { height: 34px; padding: 0 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 13px; font-family: var(--font); width: 140px; outline: none; }
+  .price-row input:focus { border-color: var(--accent); }
+  .price-badge { background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 4px 10px; font-family: var(--font); font-size: 12px; }
+  .fetch-bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; padding: 12px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
+  .fetch-status { font-size: 12px; font-family: var(--font); color: var(--text3); }
+  .fetch-status.loading { color: var(--accent); }
+  .fetch-status.error { color: var(--red); }
+  .fetch-status.ok { color: var(--green); }
+  .price-chip { display: inline-flex; align-items: center; gap: 6px; background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 4px 10px; font-family: var(--font); font-size: 12px; }
+  .price-chip .ticker { font-weight: 500; color: var(--text); }
+  .price-chip .pval { color: var(--accent); }
+  .price-chip .change.pos { color: var(--green); }
+  .price-chip .change.neg { color: var(--red); }
+  .spinner { display: inline-block; width: 12px; height: 12px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin .7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .api-key-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+  .api-key-row input { height: 32px; padding: 0 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 12px; font-family: var(--font); width: 280px; outline: none; }
+  .api-key-row input:focus { border-color: var(--accent); }
+
+  @media (max-width: 700px) {
+    .form-row { flex-direction: column; }
+    .form-group { width: 100% !important; }
+    .fg-ticker, .fg-type, .fg-num, .fg-date, .fg-fee { width: 100%; }
+    th, td { padding: 8px 10px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="header">
+    <h1>Stock Tax Ledger <span>/ Aktienbuch</span></h1>
+    <div class="year-tabs" id="yearTabs"></div>
+  </div>
+
+  <div class="summary-grid" id="summaryGrid"></div>
+
+  <div class="tabs">
+    <div class="tab active" data-tab="trades">Trades</div>
+    <div class="tab" data-tab="holdings">Holdings &amp; Live P&amp;L</div>
+    <div class="tab" data-tab="monthly">Monthly Summary</div>
+    <div class="tab" data-tab="tax">Tax Report</div>
+  </div>
+
+  <!-- CURRENCY BAR -->
+  <div style="display:flex;align-items:center;gap:10px;margin-bottom:20px;padding:10px 16px;background:var(--surface);border:1px solid var(--border);border-radius:10px;flex-wrap:wrap;">
+    <span style="font-size:12px;font-family:var(--font);color:var(--text3);letter-spacing:0.05em;text-transform:uppercase;">Display Currency</span>
+    <div style="display:flex;gap:4px;">
+      <button id="btn-eur" class="btn btn-sm" style="min-width:52px;">€ EUR</button>
+      <button id="btn-usd" class="btn btn-sm" style="min-width:52px;">$ USD</button>
+    </div>
+    <div id="fx-row" style="display:flex;align-items:center;gap:6px;">
+      <span style="font-size:12px;font-family:var(--font);color:var(--text3);">1 EUR =</span>
+      <input id="fx-rate" type="number" step="0.0001" min="0.01" style="width:80px;height:28px;padding:0 8px;border:1px solid var(--border);border-radius:6px;font-size:12px;font-family:var(--font);outline:none;" />
+      <span style="font-size:12px;font-family:var(--font);color:var(--text3);">USD</span>
+      <button id="fxFetchBtn" class="btn btn-secondary btn-sm">⟳ Live rate</button>
+      <span id="fx-status" style="font-size:11px;font-family:var(--font);color:var(--text3);"></span>
+    </div>
+  </div>
+
+
+  <div class="section active" id="sec-trades">
+    <div class="form-bar">
+      <div class="form-row">
+        <div class="form-group fg-ticker">
+          <label>Ticker</label>
+          <input id="f-ticker" placeholder="e.g. AAPL" />
+        </div>
+        <div class="form-group" style="width:160px">
+          <label>Company Name</label>
+          <input id="f-name" placeholder="Apple Inc." />
+        </div>
+        <div class="form-group fg-type">
+          <label>Type</label>
+          <select id="f-type">
+            <option value="BUY">BUY</option>
+            <option value="SELL">SELL</option>
+          </select>
+        </div>
+        <div class="form-group fg-num">
+          <label>Shares</label>
+          <input id="f-shares" type="number" min="0.001" step="any" placeholder="100" />
+        </div>
+        <div class="form-group fg-num">
+          <label id="lbl-price">Price (€)</label>
+          <input id="f-price" type="number" min="0.001" step="any" placeholder="150.00" />
+        </div>
+        <div class="form-group fg-fee">
+          <label id="lbl-fee">Fees (€)</label>
+          <input id="f-fee" type="number" min="0" step="any" placeholder="0.00" />
+        </div>
+        <div class="form-group fg-date">
+          <label>Date</label>
+          <input id="f-date" type="date" />
+        </div>
+        <div class="form-group fg-note">
+          <label>Note</label>
+          <input id="f-note" placeholder="Optional" />
+        </div>
+        <button id="btn-add-trade" class="btn btn-primary">+ Add Trade</button>
+      </div>
+      <div id="form-error" style="color:var(--red);font-size:12px;font-family:var(--font);margin-top:8px;display:none;"></div>
+    </div>
+
+    <div style="display:flex;gap:8px;margin-bottom:12px;align-items:center;flex-wrap:wrap;">
+      <span style="font-size:12px;color:var(--text3);font-family:var(--font);">Filter:</span>
+      <select id="filterTicker" style="height:30px;border:1px solid var(--border);border-radius:6px;font-size:12px;padding:0 8px;font-family:var(--font);">
+        <option value="">All tickers</option>
+      </select>
+      <button id="btn-export-csv" class="btn btn-secondary btn-sm">Export CSV</button>
+      <button id="btn-import-csv" class="btn btn-secondary btn-sm">Import CSV</button>
+      <input type="file" id="csvInput" accept=".csv" style="display:none" />
+    </div>
+
+    <div class="table-wrap" id="tradesTable"></div>
+  </div>
+
+  <!-- HOLDINGS SECTION -->
+  <div class="section" id="sec-holdings">
+    <div class="holdings-header">
+      <div>
+        <span style="font-size:14px;font-weight:500;">Current Positions</span>
+        <span style="font-size:12px;color:var(--text3);font-family:var(--font);margin-left:12px;" id="holdingsPriceDate"></span>
+      </div>
+    </div>
+
+
+    <div class="fetch-bar">
+      <button id="fetchBtn" class="btn btn-primary btn-sm">⟳ Refresh Prices</button>
+      <div id="fetchStatus" class="fetch-status">Click to fetch live prices from the market</div>
+      <div id="priceChips" style="display:flex;gap:6px;flex-wrap:wrap;margin-left:4px;"></div>
+    </div>
+
+    <div id="livePriceInputs"></div>
+    <div class="table-wrap" id="holdingsTable"></div>
+    <div id="sellSimArea"></div>
+  </div>
+
+  <!-- MONTHLY SECTION -->
+  <div class="section" id="sec-monthly">
+    <div class="chart-area">
+      <div class="chart-title">Monthly realised P&amp;L</div>
+      <div id="monthlyChart"></div>
+    </div>
+    <div class="table-wrap" id="monthlyTable"></div>
+  </div>
+
+  <!-- TAX SECTION -->
+  <div class="section" id="sec-tax">
+    <div id="taxContent"></div>
+  </div>
+
+</div>
+
+<script>
+const STORAGE_KEY = 'stockledger_v2';
+
+let state = {
+  trades: [],
+  currentYear: new Date().getFullYear(),
+  livePrices: {},
+  currency: 'EUR',
+  exchangeRate: 1.08
+};
+
+function load() {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if (raw) {
+    try {
+      const d = JSON.parse(raw);
+      state.trades = d.trades || [];
+      state.livePrices = d.livePrices || {};
+      state.priceChanges = d.priceChanges || {};
+      state.priceLastFetched = d.priceLastFetched || null;
+      state.priceNote = d.priceNote || '';
+      state.currency = d.currency || 'EUR';
+      state.exchangeRate = d.exchangeRate || 1.08;
+    } catch(e) {}
+  }
+  if (!state.trades.length) loadSampleData();
+}
+
+function loadSampleData() {
+  state.trades = [
+    { id: uid(), ticker: 'AAPL', name: 'Apple Inc.', type: 'BUY', shares: 10, price: 145.30, fee: 5.00, date: '2023-02-14', note: '' },
+    { id: uid(), ticker: 'AAPL', name: 'Apple Inc.', type: 'BUY', shares: 5, price: 162.50, fee: 5.00, date: '2023-08-10', note: '' },
+    { id: uid(), ticker: 'AAPL', name: 'Apple Inc.', type: 'SELL', shares: 8, price: 178.00, fee: 5.00, date: '2024-01-22', note: 'Partial exit' },
+    { id: uid(), ticker: 'MSFT', name: 'Microsoft', type: 'BUY', shares: 6, price: 310.00, fee: 5.00, date: '2023-03-05', note: '' },
+    { id: uid(), ticker: 'MSFT', name: 'Microsoft', type: 'SELL', shares: 3, price: 375.00, fee: 5.00, date: '2023-11-20', note: '' },
+    { id: uid(), ticker: 'NVDA', name: 'NVIDIA', type: 'BUY', shares: 4, price: 420.00, fee: 5.00, date: '2024-03-12', note: '' },
+    { id: uid(), ticker: 'SAP', name: 'SAP SE', type: 'BUY', shares: 20, price: 135.00, fee: 8.00, date: '2024-04-05', note: '' },
+    { id: uid(), ticker: 'SAP', name: 'SAP SE', type: 'SELL', shares: 10, price: 162.00, fee: 8.00, date: '2024-09-18', note: '' },
+  ];
+}
+
+function save() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({ trades: state.trades, livePrices: state.livePrices, priceChanges: state.priceChanges || {}, priceLastFetched: state.priceLastFetched || null, priceNote: state.priceNote || '', currency: state.currency, exchangeRate: state.exchangeRate }));
+}
+
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+
+function fmt(n, dec=2) {
+  if (n == null || isNaN(n)) return '—';
+  return n.toLocaleString('de-DE', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+}
+
+function currSymbol() { return state.currency === 'USD' ? '$' : '€'; }
+
+// Convert a stored EUR value to display currency
+function toDisplay(eurVal) {
+  if (state.currency === 'USD') return eurVal * state.exchangeRate;
+  return eurVal;
+}
+
+// Format a stored-EUR value in the display currency
+function fmtC(eurVal, dec=2) {
+  if (eurVal == null || isNaN(eurVal)) return '—';
+  return currSymbol() + fmt(toDisplay(eurVal), dec);
+}
+
+function fmtEur(n) {
+  const v = toDisplay(n);
+  return v >= 0 ? '+' + currSymbol() + fmt(v) : '−' + currSymbol() + fmt(Math.abs(v));
+}
+
+function fmtDate(iso) {
+  if (!iso) return '—';
+  const [y, m, d] = iso.split('-');
+  return `${y}/${m}/${d}`;
+}
+
+function getYears() {
+  const years = new Set(state.trades.map(t => new Date(t.date).getFullYear()));
+  years.add(new Date().getFullYear());
+  return [...years].sort();
+}
+
+function tradesForYear(y) {
+  return state.trades.filter(t => new Date(t.date).getFullYear() === y).sort((a,b) => a.date.localeCompare(b.date));
+}
+
+// FIFO cost basis calculation
+function calcFIFO(ticker, upToDate = null) {
+  const buys = state.trades
+    .filter(t => t.ticker === ticker && t.type === 'BUY' && (!upToDate || t.date <= upToDate))
+    .sort((a,b) => a.date.localeCompare(b.date))
+    .map(t => ({ shares: t.shares, price: t.price, fee: t.fee, date: t.date, remaining: t.shares }));
+
+  const sells = state.trades
+    .filter(t => t.ticker === ticker && t.type === 'SELL' && (!upToDate || t.date <= upToDate))
+    .sort((a,b) => a.date.localeCompare(b.date));
+
+  let realizedGain = 0;
+  let sellDetails = [];
+
+  for (const sell of sells) {
+    let toSell = sell.shares;
+    let totalCost = 0;
+    for (const buy of buys) {
+      if (toSell <= 0) break;
+      const used = Math.min(buy.remaining, toSell);
+      const costPerShare = buy.price + buy.fee / buy.remaining;
+      totalCost += used * costPerShare;
+      buy.remaining -= used;
+      toSell -= used;
+    }
+    const proceeds = sell.shares * sell.price - sell.fee;
+    const gain = proceeds - totalCost;
+    realizedGain += gain;
+    sellDetails.push({ date: sell.date, shares: sell.shares, proceeds, totalCost, gain });
+  }
+
+  const remaining = buys.reduce((s, b) => s + b.remaining, 0);
+  const avgCost = remaining > 0
+    ? buys.reduce((s,b) => s + b.remaining * (b.price + b.fee / (b.shares || 1)), 0) / remaining
+    : 0;
+
+  return { realizedGain, remaining, avgCost, sellDetails, buys };
+}
+
+function getHoldings() {
+  const tickers = [...new Set(state.trades.map(t => t.ticker))];
+  return tickers.map(ticker => {
+    const { remaining, avgCost, realizedGain } = calcFIFO(ticker);
+    const name = state.trades.find(t => t.ticker === ticker)?.name || ticker;
+    const livePrice = parseFloat(state.livePrices[ticker]) || null;
+    const unrealized = livePrice && remaining > 0 ? (livePrice - avgCost) * remaining : null;
+    const marketValue = livePrice && remaining > 0 ? livePrice * remaining : null;
+    return { ticker, name, remaining, avgCost, realizedGain, livePrice, unrealized, marketValue };
+  }).filter(h => h.remaining > 0 || h.realizedGain !== 0);
+}
+
+function getRealizedByYear(year) {
+  const yearTrades = tradesForYear(year);
+  const tickers = [...new Set(yearTrades.map(t => t.ticker))];
+  let totalGain = 0;
+  let details = [];
+  for (const ticker of tickers) {
+    const sells = yearTrades.filter(t => t.ticker === ticker && t.type === 'SELL');
+    if (!sells.length) continue;
+    const { sellDetails } = calcFIFO(ticker, year + '-12-31');
+    const yearSells = sellDetails.filter(s => s.date.startsWith(year + ''));
+    const tickerGain = yearSells.reduce((s,d) => s + d.gain, 0);
+    totalGain += tickerGain;
+    details.push({ ticker, gain: tickerGain, sellDetails: yearSells });
+  }
+  return { totalGain, details };
+}
+
+function calcTax(gain) {
+  const sparerpauschbetrag = 1000;
+  const taxable = Math.max(0, gain - sparerpauschbetrag);
+  const abgeltungsteuer = taxable * 0.25;
+  const soli = abgeltungsteuer * 0.055;
+  return { taxable, abgeltungsteuer, soli, total: abgeltungsteuer + soli, sparerpauschbetrag };
+}
+
+function getMonthlyPL() {
+  const months = {};
+  for (const trade of state.trades) {
+    if (trade.type !== 'SELL') continue;
+    const ym = trade.date.slice(0,7);
+    if (!months[ym]) months[ym] = 0;
+    const { sellDetails } = calcFIFO(trade.ticker, trade.date);
+    const match = sellDetails.find(s => s.date === trade.date && Math.abs(s.shares - trade.shares) < 0.001);
+    if (match) months[ym] += match.gain;
+  }
+  return months;
+}
+
+// ---- RENDER ----
+
+function renderYearTabs() {
+  const years = getYears();
+  const container = document.getElementById('yearTabs');
+  container.innerHTML = years.map(y =>
+    `<button class="year-tab ${y === state.currentYear ? 'active' : ''}" data-action="set-year" data-year="${y}">${y}</button>`
+  ).join('') + `<button class="year-tab" data-action="add-year">+ Year</button>`;
+}
+
+function setYear(y) {
+  state.currentYear = y;
+  render();
+}
+
+function addYear() {
+  const y = parseInt(prompt('Enter year:', new Date().getFullYear() + 1));
+  if (y && y > 2000 && y < 2100) {
+    state.currentYear = y;
+    render();
+  }
+}
+
+function renderSummary() {
+  const year = state.currentYear;
+  const yearTrades = tradesForYear(year);
+  const { totalGain } = getRealizedByYear(year);
+  const tax = calcTax(totalGain);
+  const holdings = getHoldings();
+  const totalUnrealized = holdings.reduce((s,h) => s + (h.unrealized || 0), 0);
+  const totalMarket = holdings.reduce((s,h) => s + (h.marketValue || 0), 0);
+  const buyCount = yearTrades.filter(t=>t.type==='BUY').length;
+  const sellCount = yearTrades.filter(t=>t.type==='SELL').length;
+
+  const grid = document.getElementById('summaryGrid');
+  grid.innerHTML = `
+    <div class="card">
+      <div class="card-label">Realised Gain ${year}</div>
+      <div class="card-value ${totalGain>=0?'pos':'neg'}">${fmtEur(totalGain)}</div>
+      <div class="card-sub">${sellCount} sell trade${sellCount!==1?'s':''}</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Est. Tax Due</div>
+      <div class="card-value ${tax.total>0?'neg':'neutral-val'}">${tax.total>0?fmtC(tax.total):(currSymbol()+'0.00')}</div>
+      <div class="card-sub">Abgeltungsteuer + Soli</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Sparerpauschbetrag</div>
+      <div class="card-value" style="font-size:18px">${fmtC(tax.sparerpauschbetrag)} / ${fmtC(1000)}</div>
+      <div class="card-sub">${totalGain>0?fmtC(Math.min(totalGain,1000))+' used':'unused'}</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Unrealised P&L (live)</div>
+      <div class="card-value ${totalUnrealized>=0?'pos':'neg'}" style="font-size:18px">${totalMarket>0?fmtEur(totalUnrealized):'—'}</div>
+      <div class="card-sub">${totalMarket>0?'Market value: '+fmtC(totalMarket):'Enter live prices →'}</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Trades ${year}</div>
+      <div class="card-value" style="font-size:18px">${yearTrades.length}</div>
+      <div class="card-sub">${buyCount} buy · ${sellCount} sell</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Open Positions</div>
+      <div class="card-value" style="font-size:18px">${holdings.filter(h=>h.remaining>0).length}</div>
+      <div class="card-sub">active holdings</div>
+    </div>
+  `;
+}
+
+function renderTrades() {
+  const year = state.currentYear;
+  const yearTrades = tradesForYear(year);
+
+  // Populate filter
+  const allTickers = [...new Set(state.trades.map(t => t.ticker))].sort();
+  const filterEl = document.getElementById('filterTicker');
+  const curFilter = filterEl.value;
+  filterEl.innerHTML = '<option value="">All tickers</option>' + allTickers.map(t=>`<option value="${t}" ${t===curFilter?'selected':''}>${t}</option>`).join('');
+
+  const filtered = curFilter ? yearTrades.filter(t => t.ticker === curFilter) : yearTrades;
+
+  const container = document.getElementById('tradesTable');
+  if (!filtered.length) {
+    container.innerHTML = `<div class="empty"><div class="empty-icon">📋</div>No trades in ${year}. Add your first trade above.</div>`;
+    return;
+  }
+
+  const editingId = state.editingTradeId || null;
+  const inp = (id, type, val, w) => `<input id="e-${id}" type="${type}" value="${val}" style="width:${w};height:26px;padding:0 6px;border:1px solid var(--accent);border-radius:4px;font-size:12px;font-family:var(--font);outline:none;" />`;
+
+  let rows = '';
+  for (const t of [...filtered].reverse()) {
+    const total = t.shares * t.price;
+    if (t.id === editingId) {
+      rows += `<tr style="background:var(--accent-bg);">
+        <td>${inp('date','date',t.date,'120px')}</td>
+        <td>${inp('ticker','text',t.ticker,'60px')} ${inp('name','text',t.name||'','100px')}</td>
+        <td><select id="e-type" style="height:26px;border:1px solid var(--accent);border-radius:4px;font-size:12px;font-family:var(--font);padding:0 4px;">
+          <option ${t.type==='BUY'?'selected':''}>BUY</option>
+          <option ${t.type==='SELL'?'selected':''}>SELL</option>
+        </select></td>
+        <td>${inp('shares','number',t.shares,'80px')}</td>
+        <td>${inp('price','number',t.price,'90px')}</td>
+        <td>${inp('fee','number',t.fee||0,'70px')}</td>
+        <td style="color:var(--text3);font-size:12px">auto</td>
+        <td>${inp('note','text',t.note||'','110px')}</td>
+        <td style="white-space:nowrap">
+          <button class="btn btn-primary btn-sm" data-action="save-edit" data-id="${t.id}">✓ Save</button>
+          <button class="btn btn-secondary btn-sm" data-action="cancel-edit" style="margin-left:4px">✕</button>
+        </td>
+      </tr>`;
+    } else {
+      rows += `<tr>
+        <td>${fmtDate(t.date)}</td>
+        <td><strong>${t.ticker}</strong><br><span style="font-size:11px;color:var(--text3)">${t.name||''}</span></td>
+        <td><span class="tag tag-${t.type.toLowerCase()}">${t.type}</span></td>
+        <td style="text-align:right">${fmt(t.shares, 4)}</td>
+        <td style="text-align:right">${fmtC(t.price)}</td>
+        <td style="text-align:right">${fmtC(t.fee)}</td>
+        <td style="text-align:right">${fmtC(total)}</td>
+        <td style="color:var(--text3)">${t.note||''}</td>
+        <td style="white-space:nowrap">
+          <button class="btn btn-secondary btn-sm" data-action="start-edit" data-id="${t.id}" style="margin-right:4px">✎</button>
+          <button class="btn btn-danger btn-sm" data-action="delete-trade" data-id="${t.id}">✕</button>
+        </td>
+      </tr>`;
+    }
+  }
+
+  container.innerHTML = `<table>
+    <thead><tr><th>Date</th><th>Stock</th><th>Type</th><th style="text-align:right">Shares</th><th style="text-align:right">Price</th><th style="text-align:right">Fees</th><th style="text-align:right">Total</th><th>Note</th><th></th></tr></thead>
+    <tbody>${rows}</tbody>
+  </table>`;
+}
+
+function renderHoldings() {
+  const holdings = getHoldings().filter(h => h.remaining > 0);
+  const container = document.getElementById('holdingsTable');
+  const priceInputs = document.getElementById('livePriceInputs');
+
+  if (!holdings.length) {
+    priceInputs.innerHTML = '';
+    container.innerHTML = `<div class="empty"><div class="empty-icon">📊</div>No open positions.</div>`;
+    document.getElementById('sellSimArea').innerHTML = '';
+    return;
+  }
+
+  // Price chips (read-only display)
+  const chips = document.getElementById('priceChips');
+  if (chips) {
+    chips.innerHTML = holdings.map(h => {
+      const p = state.livePrices[h.ticker];
+      if (!p) return `<span class="price-chip"><span class="ticker">${h.ticker}</span><span style="color:var(--text3)">—</span></span>`;
+      const chg = state.priceChanges?.[h.ticker];
+      const chgHtml = chg != null ? `<span class="change ${chg>=0?'pos':'neg'}">${chg>=0?'+':''}${chg.toFixed(2)}%</span>` : '';
+      return `<span class="price-chip"><span class="ticker">${h.ticker}</span><span class="pval">${fmtC(parseFloat(p))}</span>${chgHtml}</span>`;
+    }).join('');
+  }
+
+  // Manual override inputs (hidden by default, shown below table)
+  priceInputs.innerHTML = `<details style="margin-bottom:12px;">
+    <summary style="font-size:12px;color:var(--text3);font-family:var(--font);cursor:pointer;user-select:none;">Manual price override</summary>
+    <div class="price-row" style="margin-top:8px;">
+      ${holdings.map(h => `
+        <span class="price-badge">${h.ticker}</span>
+        <input type="number" step="any" min="0" placeholder="Price ${currSymbol()}" value="${state.livePrices[h.ticker]||''}"
+          data-action="set-live-price" data-ticker="${h.ticker}" style="width:120px;height:30px;border:1px solid var(--border);border-radius:6px;font-size:12px;padding:0 8px;font-family:var(--font);outline:none;" />
+      `).join('')}
+    </div>
+  </details>`;
+
+  let rows = '';
+  let totalValue = 0, totalCost = 0, totalPL = 0;
+
+  for (const h of holdings) {
+    const costBasis = h.avgCost * h.remaining;
+    totalCost += costBasis;
+    const mv = h.marketValue || 0;
+    totalValue += mv;
+    const pl = h.unrealized;
+    if (pl !== null) totalPL += pl;
+    const plPct = h.livePrice && h.avgCost ? ((h.livePrice - h.avgCost) / h.avgCost * 100) : null;
+
+    rows += `<tr>
+      <td><strong>${h.ticker}</strong><br><span style="font-size:11px;color:var(--text3)">${h.name}</span></td>
+      <td style="text-align:right">${fmt(h.remaining, 4)}</td>
+      <td style="text-align:right">${fmtC(h.avgCost)}</td>
+      <td style="text-align:right">${fmtC(costBasis)}</td>
+      <td style="text-align:right">${h.livePrice ? fmtC(h.livePrice) : '<span style="color:var(--text3)">—</span>'}</td>
+      <td style="text-align:right">${h.marketValue ? fmtC(h.marketValue) : '—'}</td>
+      <td style="text-align:right" class="${pl !== null ? (pl>=0?'pos-val':'neg-val') : ''}">${pl !== null ? fmtEur(pl) : '—'}</td>
+      <td style="text-align:right" class="${plPct !== null ? (plPct>=0?'pos-val':'neg-val') : ''}">${plPct !== null ? (plPct>=0?'+':'')+fmt(plPct)+'%' : '—'}</td>
+    </tr>`;
+  }
+
+  rows += `<tr style="background:var(--surface2);font-weight:500;">
+    <td colspan="3">Total</td>
+    <td style="text-align:right">${fmtC(totalCost)}</td>
+    <td></td>
+    <td style="text-align:right">${totalValue?fmtC(totalValue):'—'}</td>
+    <td style="text-align:right" class="${totalPL>=0?'pos-val':'neg-val'}">${totalValue?fmtEur(totalPL):'—'}</td>
+    <td></td>
+  </tr>`;
+
+  container.innerHTML = `<table>
+    <thead><tr><th>Stock</th><th style="text-align:right">Shares</th><th style="text-align:right">Avg Cost</th><th style="text-align:right">Cost Basis</th><th style="text-align:right">Live Price</th><th style="text-align:right">Market Value</th><th style="text-align:right">Unrealised P&L</th><th style="text-align:right">%</th></tr></thead>
+    <tbody>${rows}</tbody>
+  </table>`;
+
+  // Sell Everything simulation
+  if (totalValue > 0) {
+    const taxOnSell = calcTax(totalPL);
+    document.getElementById('sellSimArea').innerHTML = `
+      <div class="sell-sim">
+        <h4>⚡ Sell Everything Now — Simulation</h4>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;">
+          <div><div style="font-size:11px;color:var(--amber);font-family:var(--font)">Total Unrealised Gain</div><div style="font-size:16px;font-family:var(--font);font-weight:500;color:${totalPL>=0?'var(--green)':'var(--red)'}">${fmtEur(totalPL)}</div></div>
+          <div><div style="font-size:11px;color:var(--amber);font-family:var(--font)">Taxable after Pauschbetrag</div><div style="font-size:16px;font-family:var(--font);font-weight:500">${fmtC(taxOnSell.taxable)}</div></div>
+          <div><div style="font-size:11px;color:var(--amber);font-family:var(--font)">Abgeltungsteuer (25%)</div><div style="font-size:16px;font-family:var(--font);font-weight:500">${fmtC(taxOnSell.abgeltungsteuer)}</div></div>
+          <div><div style="font-size:11px;color:var(--amber);font-family:var(--font)">Solidaritätszuschlag</div><div style="font-size:16px;font-family:var(--font);font-weight:500">${fmtC(taxOnSell.soli)}</div></div>
+          <div><div style="font-size:11px;color:var(--amber);font-family:var(--font)">Total Tax Due</div><div style="font-size:16px;font-family:var(--font);font-weight:500;color:var(--red)">${fmtC(taxOnSell.total)}</div></div>
+          <div><div style="font-size:11px;color:var(--amber);font-family:var(--font)">Net After Tax</div><div style="font-size:16px;font-family:var(--font);font-weight:500">${fmtC(totalPL - taxOnSell.total)}</div></div>
+        </div>
+        <div style="font-size:11px;color:var(--amber);margin-top:10px;font-family:var(--font)">Note: Includes ${fmtC(1000)} Sparerpauschbetrag. Add Kirchensteuer (8–9% on Abgeltungsteuer) if applicable. Soli applies to capital gains for all taxpayers.</div>
+      </div>`;
+  } else {
+    document.getElementById('sellSimArea').innerHTML = '';
+  }
+}
+
+function renderMonthly() {
+  const months = getMonthlyPL();
+  const sortedMonths = Object.keys(months).sort();
+
+  // Chart
+  const chartEl = document.getElementById('monthlyChart');
+  if (!sortedMonths.length) {
+    chartEl.innerHTML = '<div class="empty" style="padding:24px">No sell transactions yet.</div>';
+    document.getElementById('monthlyTable').innerHTML = '';
+    return;
+  }
+
+  const values = sortedMonths.map(m => months[m]);
+  const maxAbs = Math.max(...values.map(Math.abs), 1);
+  const chartHeight = 110;
+
+  const bars = sortedMonths.map((m, i) => {
+    const v = values[i];
+    const h = Math.max(4, (Math.abs(v) / maxAbs) * chartHeight);
+    const [y, mo] = m.split('-');
+    return `<div class="bar-col">
+      <div class="bar-val">${v >= 0 ? '+' : ''}${(v/1000).toFixed(1)}k</div>
+      <div class="bar ${v>=0?'pos':'neg'}" style="height:${h}px"></div>
+      <div class="bar-label">${mo}/${y}</div>
+    </div>`;
+  }).join('');
+
+  chartEl.innerHTML = `<div class="bar-chart">${bars}</div>`;
+
+  // Table
+  let rows = '';
+  let ytdGain = 0;
+  for (const m of sortedMonths) {
+    const v = months[m];
+    ytdGain += v;
+    const [y, mo] = m.split('-');
+    rows += `<tr>
+      <td>${mo}/${y}</td>
+      <td style="text-align:right" class="${v>=0?'pos-val':'neg-val'}">${fmtEur(v)}</td>
+      <td style="text-align:right" class="${ytdGain>=0?'pos-val':'neg-val'}">${fmtEur(ytdGain)}</td>
+    </tr>`;
+  }
+  document.getElementById('monthlyTable').innerHTML = `<table>
+    <thead><tr><th>Month</th><th style="text-align:right">Realised P&L</th><th style="text-align:right">Cumulative</th></tr></thead>
+    <tbody>${rows}</tbody>
+  </table>`;
+}
+
+function renderTax() {
+  const year = state.currentYear;
+  const { totalGain, details } = getRealizedByYear(year);
+  const tax = calcTax(totalGain);
+
+  let tickerRows = details.map(d => `
+    <div class="tax-row">
+      <label>${d.ticker} — ${d.sellDetails.length} sale${d.sellDetails.length!==1?'s':''}</label>
+      <div class="val ${d.gain>=0?'pos-val':'neg-val'}">${fmtEur(d.gain)}</div>
+    </div>
+  `).join('');
+
+  document.getElementById('taxContent').innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
+      <div class="tax-box">
+        <div class="tax-title">Realised Gains ${year} — FIFO</div>
+        ${tickerRows || '<div style="color:var(--text3);font-family:var(--font);font-size:13px;padding:8px 0">No sell transactions in this year.</div>'}
+        <div class="tax-row total">
+          <label>Total Net Gain</label>
+          <div class="val ${totalGain>=0?'pos-val':'neg-val'}">${fmtEur(totalGain)}</div>
+        </div>
+      </div>
+      <div class="tax-box">
+        <div class="tax-title">Abgeltungsteuer Calculation</div>
+        <div class="tax-row"><label>Total gain / loss</label><div class="val">${fmtEur(totalGain)}</div></div>
+        <div class="tax-row"><label>Sparerpauschbetrag (allowance)</label><div class="val">− ${fmtC(Math.min(Math.max(totalGain,0), tax.sparerpauschbetrag))}</div></div>
+        <div class="tax-row"><label>Taxable amount</label><div class="val">${fmtC(tax.taxable)}</div></div>
+        <div class="tax-row"><label>Abgeltungsteuer (25%)</label><div class="val">${fmtC(tax.abgeltungsteuer)}</div></div>
+        <div class="tax-row"><label>Solidaritätszuschlag (5.5%)</label><div class="val">${fmtC(tax.soli)}</div></div>
+        <div class="tax-row total"><label>Total Tax</label><div class="val neg-val">${fmtC(tax.total)}</div></div>
+        <div class="info-hint">Effective rate: ${tax.taxable > 0 ? fmt(tax.total/tax.taxable*100)+'%' : '0%'} · Kirchensteuer not included (8–9% if applicable). Use Anlage KAP for your Steuererklärung if broker is abroad.</div>
+      </div>
+    </div>
+
+    <div class="tax-box">
+      <div class="tax-title">FIFO Lot Details — ${year}</div>
+      ${details.flatMap(d => d.sellDetails.map(s => `
+        <div class="tax-row">
+          <label>${fmtDate(s.date)} · ${d.ticker} · ${fmt(s.shares,4)} shares</label>
+          <div style="display:flex;gap:24px">
+            <span style="color:var(--text3);font-family:var(--font);font-size:12px">Proceeds: ${fmtC(s.proceeds)}</span>
+            <span style="color:var(--text3);font-family:var(--font);font-size:12px">Cost: ${fmtC(s.totalCost)}</span>
+            <span class="val ${s.gain>=0?'pos-val':'neg-val'}">${fmtEur(s.gain)}</span>
+          </div>
+        </div>
+      `)).join('') || '<div style="color:var(--text3);font-family:var(--font);font-size:13px;padding:8px 0">No sales this year.</div>'}
+    </div>
+  `;
+}
+
+function renderCurrencyBar() {
+  const isUSD = state.currency === 'USD';
+  const btnEur = document.getElementById('btn-eur');
+  const btnUsd = document.getElementById('btn-usd');
+  const fxRow  = document.getElementById('fx-row');
+  const fxInput = document.getElementById('fx-rate');
+  if (btnEur) { btnEur.className = 'btn btn-sm ' + (!isUSD ? 'btn-primary' : 'btn-secondary'); }
+  if (btnUsd) { btnUsd.className = 'btn btn-sm ' + (isUSD  ? 'btn-primary' : 'btn-secondary'); }
+  if (fxRow)  { fxRow.style.display = isUSD ? 'flex' : 'none'; }
+  if (fxInput && !fxInput.matches(':focus')) fxInput.value = state.exchangeRate;
+  // Update form labels
+  const sym = currSymbol();
+  const lp = document.getElementById('lbl-price'); if (lp) lp.textContent = `Price (${sym})`;
+  const lf = document.getElementById('lbl-fee');   if (lf) lf.textContent = `Fees (${sym})`;
+}
+
+function setCurrency(cur) {
+  state.currency = cur;
+  save();
+  renderCurrencyBar();
+  renderSummary();
+  renderTrades();
+  renderHoldings();
+  renderMonthly();
+  renderTax();
+}
+
+function setFxRate(val) {
+  const r = parseFloat(val);
+  if (r > 0) { state.exchangeRate = r; save(); renderSummary(); renderTrades(); renderHoldings(); renderMonthly(); renderTax(); }
+}
+
+// ── JSONP helper — bypasses CORS and works from file:// ──
+function jsonp(url, timeout = 8000) {
+  return new Promise((resolve, reject) => {
+    const cbName = '_jsonp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+    const script = document.createElement('script');
+    const timer = setTimeout(() => { cleanup(); reject(new Error('Timeout')); }, timeout);
+    function cleanup() { clearTimeout(timer); delete window[cbName]; if (script.parentNode) script.remove(); }
+    window[cbName] = (data) => { cleanup(); resolve(data); };
+    script.onerror = () => { cleanup(); reject(new Error('Load error')); };
+    script.src = url + (url.includes('?') ? '&' : '?') + 'callback=' + cbName;
+    document.head.appendChild(script);
+  });
+}
+
+// FX rate: Yahoo Finance JSONP for EURUSD=X (works from file://)
+async function getFxRate() {
+  try {
+    const data = await jsonp('https://query1.finance.yahoo.com/v7/finance/quote?symbols=EURUSD%3DX&fields=regularMarketPrice');
+    const price = data?.quoteResponse?.result?.[0]?.regularMarketPrice;
+    if (price > 0) return price;
+  } catch(e) {}
+  return state.exchangeRate || 1.08;
+}
+
+// Single ticker via Yahoo Finance JSONP
+function fetchTickerPrice(ticker) {
+  return jsonp(
+    `https://query1.finance.yahoo.com/v7/finance/quote?symbols=${encodeURIComponent(ticker)}&fields=regularMarketPrice,regularMarketPreviousClose,currency`
+  ).then(data => {
+    const r = data?.quoteResponse?.result?.[0];
+    if (!r?.regularMarketPrice) throw new Error('No price');
+    return {
+      price: r.regularMarketPrice,
+      prev: r.regularMarketPreviousClose,
+      currency: (r.currency || 'USD').toUpperCase()
+    };
+  });
+}
+
+async function fetchFxRate() {
+  const btn = document.getElementById('fxFetchBtn');
+  const statusEl = document.getElementById('fx-status');
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>';
+  statusEl.textContent = 'Fetching…';
+  try {
+    const rate = await getFxRate();
+    state.exchangeRate = parseFloat(rate.toFixed(4));
+    save(); renderCurrencyBar(); setFxRate(state.exchangeRate);
+    statusEl.textContent = `1 EUR = ${state.exchangeRate} USD`;
+  } catch(e) {
+    statusEl.textContent = 'Error: ' + e.message;
+  }
+  btn.disabled = false; btn.innerHTML = '⟳ Live rate';
+}
+
+async function fetchAllPrices() {
+  const holdings = getHoldings().filter(h => h.remaining > 0);
+  if (!holdings.length) return;
+
+  const btn = document.getElementById('fetchBtn');
+  const statusEl = document.getElementById('fetchStatus');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Fetching…';
+  statusEl.className = 'fetch-status loading';
+  statusEl.textContent = 'Fetching market data…';
+
+  const tickers = holdings.map(h => h.ticker);
+  if (!state.priceChanges) state.priceChanges = {};
+
+  let eurUsd = state.exchangeRate || 1.08;
+  try { eurUsd = await getFxRate(); } catch(e) {}
+
+  let fetched = 0;
+  const failed = [];
+
+  // Sequential to avoid JSONP callback collisions
+  for (const ticker of tickers) {
+    try {
+      const { price, prev, currency } = await fetchTickerPrice(ticker);
+      let priceEUR = price;
+      if (currency === 'USD') priceEUR = price / eurUsd;
+      else if (currency === 'GBP') priceEUR = price / (eurUsd / 1.17);
+      else if (currency === 'GBp') priceEUR = (price / 100) / (eurUsd / 1.17);
+      const prevEUR = prev ? (currency === 'USD' ? prev / eurUsd : prev) : null;
+      const changePct = prevEUR && priceEUR ? ((priceEUR - prevEUR) / prevEUR * 100) : null;
+      state.livePrices[ticker] = parseFloat(priceEUR.toFixed(4));
+      state.priceChanges[ticker] = changePct != null ? parseFloat(changePct.toFixed(2)) : null;
+      fetched++;
+    } catch(e) {
+      failed.push(ticker);
+    }
+  }
+
+  state.priceLastFetched = new Date().toISOString();
+  state.priceNote = `1 EUR = ${eurUsd.toFixed(4)} USD`;
+  save();
+
+  const timeStr = new Date(state.priceLastFetched).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+  if (fetched === 0) {
+    statusEl.textContent = `⚠ Could not fetch prices — Yahoo Finance may be unavailable. Use manual override below.`;
+    statusEl.className = 'fetch-status error';
+  } else {
+    statusEl.textContent = `Updated ${timeStr} · ${fetched}/${tickers.length} fetched${failed.length ? ' · Failed: ' + failed.join(', ') : ''}`;
+    statusEl.className = failed.length > 0 ? 'fetch-status error' : 'fetch-status ok';
+  }
+  document.getElementById('holdingsPriceDate').textContent = fetched > 0 ? `as of ${timeStr}` : '';
+
+  btn.disabled = false;
+  btn.innerHTML = '⟳ Refresh Prices';
+  renderSummary();
+  renderHoldings();
+}
+
+function render() {
+  renderYearTabs();
+  renderSummary();
+  renderTrades();
+  renderHoldings();
+  renderMonthly();
+  renderTax();
+  renderCurrencyBar();
+}
+
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('active', ['trades','holdings','monthly','tax'][i] === tab));
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.getElementById('sec-' + tab).classList.add('active');
+}
+
+function setLivePrice(ticker, val) {
+  state.livePrices[ticker] = val;
+  save();
+  renderSummary();
+  renderHoldings();
+}
+
+function addTrade() {
+  const ticker = document.getElementById('f-ticker').value.trim().toUpperCase();
+  const name = document.getElementById('f-name').value.trim();
+  const type = document.getElementById('f-type').value;
+  const shares = parseFloat(document.getElementById('f-shares').value);
+  const price = parseFloat(document.getElementById('f-price').value);
+  const fee = parseFloat(document.getElementById('f-fee').value) || 0;
+  const date = document.getElementById('f-date').value;
+  const note = document.getElementById('f-note').value.trim();
+
+  const err = document.getElementById('form-error');
+  if (!ticker) { showErr('Ticker is required.'); return; }
+  if (!shares || shares <= 0) { showErr('Shares must be > 0.'); return; }
+  if (!price || price <= 0) { showErr('Price must be > 0.'); return; }
+  if (!date) { showErr('Date is required.'); return; }
+  err.style.display = 'none';
+
+  if (type === 'SELL') {
+    const { remaining } = calcFIFO(ticker, date);
+    if (shares > remaining + 0.0001) {
+      showErr(`Cannot sell ${fmt(shares,4)} shares — only ${fmt(remaining,4)} available (FIFO).`);
+      return;
+    }
+  }
+
+  state.trades.push({ id: uid(), ticker, name, type, shares, price, fee, date, note });
+  save();
+  document.getElementById('f-shares').value = '';
+  document.getElementById('f-price').value = '';
+  document.getElementById('f-fee').value = '';
+  document.getElementById('f-note').value = '';
+  render();
+}
+
+function showErr(msg) {
+  const el = document.getElementById('form-error');
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+
+function deleteTrade(id) {
+  if (!confirm('Delete this trade?')) return;
+  state.trades = state.trades.filter(t => t.id !== id);
+  save();
+  render();
+}
+
+function startEdit(id) {
+  state.editingTradeId = id;
+  renderTrades();
+  // Focus first input in the edit row
+  setTimeout(() => { const el = document.getElementById('e-date'); if (el) el.focus(); }, 30);
+}
+
+function cancelEdit() {
+  state.editingTradeId = null;
+  renderTrades();
+}
+
+function saveEdit(id) {
+  const ticker = (document.getElementById('e-ticker').value||'').trim().toUpperCase();
+  const name   = (document.getElementById('e-name').value||'').trim();
+  const type   = document.getElementById('e-type').value;
+  const shares = parseFloat(document.getElementById('e-shares').value);
+  const price  = parseFloat(document.getElementById('e-price').value);
+  const fee    = parseFloat(document.getElementById('e-fee').value) || 0;
+  const date   = document.getElementById('e-date').value;
+  const note   = (document.getElementById('e-note').value||'').trim();
+
+  if (!ticker) { alert('Ticker is required.'); return; }
+  if (!shares || shares <= 0) { alert('Shares must be > 0.'); return; }
+  if (!price || price <= 0) { alert('Price must be > 0.'); return; }
+  if (!date) { alert('Date is required.'); return; }
+
+  // For SELL, temporarily remove the original trade and re-validate FIFO
+  if (type === 'SELL') {
+    const original = state.trades.find(t => t.id === id);
+    const tempTrades = state.trades.filter(t => t.id !== id);
+    const tempState = { ...state, trades: tempTrades };
+    const buys = tempTrades.filter(t => t.ticker === ticker && t.type === 'BUY' && t.date <= date)
+      .sort((a,b) => a.date.localeCompare(b.date));
+    const otherSells = tempTrades.filter(t => t.ticker === ticker && t.type === 'SELL' && t.date <= date);
+    let remaining = buys.reduce((s,b) => s + b.shares, 0) - otherSells.reduce((s,b) => s + b.shares, 0);
+    if (shares > remaining + 0.0001) {
+      alert(`Cannot sell ${fmt(shares,4)} shares — only ${fmt(remaining,4)} available (FIFO) after removing original.`);
+      return;
+    }
+  }
+
+  const idx = state.trades.findIndex(t => t.id === id);
+  if (idx !== -1) {
+    state.trades[idx] = { id, ticker, name, type, shares, price, fee, date, note };
+  }
+  state.editingTradeId = null;
+  save();
+  render();
+}
+
+function exportCSV() {
+  const rows = [['id','ticker','name','type','shares','price','fee','date','note']];
+  for (const t of state.trades) rows.push([t.id, t.ticker, t.name||'', t.type, t.shares, t.price, t.fee||0, t.date, t.note||'']);
+  const csv = rows.map(r => r.map(v => '"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+  a.download = `stock_ledger_${state.currentYear}.csv`;
+  a.click();
+}
+
+function importCSV() { document.getElementById('csvInput').click(); }
+
+function handleCSVImport(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const lines = ev.target.result.split('\n').filter(Boolean);
+    const header = lines[0].split(',').map(h => h.replace(/"/g,'').trim());
+    let imported = 0;
+    for (let i = 1; i < lines.length; i++) {
+      const vals = lines[i].split(',').map(v => v.replace(/^"|"$/g,'').trim());
+      const row = {};
+      header.forEach((h,j) => row[h] = vals[j]);
+      if (!row.ticker || !row.date) continue;
+      const existing = state.trades.find(t => t.id === row.id);
+      if (!existing) {
+        state.trades.push({
+          id: row.id || uid(),
+          ticker: row.ticker?.toUpperCase(),
+          name: row.name || '',
+          type: row.type?.toUpperCase() === 'SELL' ? 'SELL' : 'BUY',
+          shares: parseFloat(row.shares) || 0,
+          price: parseFloat(row.price) || 0,
+          fee: parseFloat(row.fee) || 0,
+          date: row.date,
+          note: row.note || ''
+        });
+        imported++;
+      }
+    }
+    save();
+    render();
+    alert(`Imported ${imported} new trades.`);
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+}
+
+// Set today's date as default
+document.getElementById('f-date').value = new Date().toISOString().slice(0,10);
+
+load();
+render();
+
+
+// Restore last fetch status
+if (state.priceLastFetched) {
+  const timeStr = new Date(state.priceLastFetched).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+  const statusEl = document.getElementById('fetchStatus');
+  if (statusEl) { statusEl.textContent = `Last updated at ${timeStr}${state.priceNote ? ' · ' + state.priceNote : ''}`; statusEl.className = 'fetch-status ok'; }
+  const dateEl = document.getElementById('holdingsPriceDate');
+  if (dateEl) dateEl.textContent = `as of ${timeStr}`;
+}
+// ---- EVENT WIRING (no inline handlers) ----
+
+// Tabs
+document.querySelectorAll('.tab[data-tab]').forEach(el => {
+  el.addEventListener('click', () => switchTab(el.dataset.tab));
+});
+
+// Currency bar
+document.getElementById('btn-eur').addEventListener('click', () => setCurrency('EUR'));
+document.getElementById('btn-usd').addEventListener('click', () => setCurrency('USD'));
+document.getElementById('fx-rate').addEventListener('input', e => setFxRate(e.target.value));
+document.getElementById('fxFetchBtn').addEventListener('click', fetchFxRate);
+
+// Trade form
+document.getElementById('btn-add-trade').addEventListener('click', addTrade);
+document.getElementById('f-ticker').addEventListener('keydown', e => { if (e.key === 'Enter') addTrade(); });
+
+// Filter + CSV
+document.getElementById('filterTicker').addEventListener('change', render);
+document.getElementById('btn-export-csv').addEventListener('click', exportCSV);
+document.getElementById('btn-import-csv').addEventListener('click', () => document.getElementById('csvInput').click());
+document.getElementById('csvInput').addEventListener('change', handleCSVImport);
+
+// Holdings
+
+document.getElementById('fetchBtn').addEventListener('click', fetchAllPrices);
+
+// Event delegation for dynamically rendered elements
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-action]');
+  if (!el) return;
+  const action = el.dataset.action;
+  if (action === 'set-year')          setYear(parseInt(el.dataset.year));
+  else if (action === 'add-year')     addYear();
+  else if (action === 'start-edit')   startEdit(el.dataset.id);
+  else if (action === 'save-edit')    saveEdit(el.dataset.id);
+  else if (action === 'cancel-edit')  cancelEdit();
+  else if (action === 'delete-trade') deleteTrade(el.dataset.id);
+});
+
+document.addEventListener('input', e => {
+  const el = e.target.closest('[data-action="set-live-price"]');
+  if (el) setLivePrice(el.dataset.ticker, el.value);
+});
+</script>
+</body>
+</html>
